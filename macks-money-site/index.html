@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Mack's Money</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Mack's Money</div>
+    <nav id="tabs">
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="transactions">Transactions</button>
+      <button data-tab="budget">Budget &amp; Plan</button>
+      <button data-tab="trends">Trends</button>
+      <button data-tab="recurring">Subscriptions</button>
+      <button data-tab="import">Upload &amp; Data</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="tab active">
+      <div class="toolbar">
+        <label>Month <select id="month-select"></select></label>
+        <span id="coverage-badge"></span>
+      </div>
+      <div id="empty-state" class="card hidden">
+        <h2>Welcome 👋</h2>
+        <p>No data yet. Go to <b>Upload &amp; Data</b> and either restore your backup file
+          (<code>.json</code>) or drop in your USAA statement PDFs.</p>
+      </div>
+      <div id="dash-body">
+        <div id="coverage-note"></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Budget vs. actual <span class="sub">(your money only — car costs are tracked separately)</span></h3>
+            <div id="bva"></div>
+          </div>
+          <div>
+            <div class="card"><h3>Things to know this month</h3><ul id="insights" class="insights"></ul></div>
+            <div class="card"><h3>Car fund</h3><div id="carfund"></div></div>
+            <div class="card"><h3>Retirement (from each paycheck)</h3><div id="payroll"></div></div>
+            <div class="card"><h3>Biggest purchases</h3><div id="topbuys"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS -->
+    <section id="tab-transactions" class="tab">
+      <div class="toolbar wrap">
+        <label>Month <select id="tx-month"></select></label>
+        <label>Account <select id="tx-account"></select></label>
+        <label>Category <select id="tx-category"></select></label>
+        <input id="tx-search" type="search" placeholder="Search…">
+        <label class="chk"><input type="checkbox" id="tx-remember" checked> When I change a category, apply it to that merchant going forward</label>
+      </div>
+      <div class="card tight"><div id="tx-summary" class="sub"></div><div class="tablewrap"><table id="tx-table"></table></div></div>
+    </section>
+
+    <!-- BUDGET -->
+    <section id="tab-budget" class="tab">
+      <div class="grid2">
+        <div class="card">
+          <h3>Monthly budget</h3>
+          <p class="sub">“Avg” = average of complete months you've uploaded. Edit any number — it saves automatically.</p>
+          <div class="tablewrap"><table id="budget-table"></table></div>
+        </div>
+        <div>
+          <div class="card"><h3>Income &amp; paycheck</h3><div id="income-form"></div></div>
+          <div class="card"><h3>Money-flow plan</h3><div id="flow"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRENDS -->
+    <section id="tab-trends" class="tab">
+      <div class="card"><h3>Spending by month</h3><div id="trend-bars"></div></div>
+      <div class="card"><h3>Category by month <span class="sub">(darker = bigger; red outline = over budget)</span></h3><div class="tablewrap"><table id="trend-table"></table></div></div>
+    </section>
+
+    <!-- RECURRING -->
+    <section id="tab-recurring" class="tab">
+      <div class="card">
+        <h3>Recurring charges we found</h3>
+        <p class="sub">Anything charged in 2+ different months at a similar amount. “Last seen” helps you spot things you've cancelled — or forgot about.</p>
+        <div class="tablewrap"><table id="recurring-table"></table></div>
+      </div>
+    </section>
+
+    <!-- IMPORT -->
+    <section id="tab-import" class="tab">
+      <div class="card">
+        <h3>Add statements</h3>
+        <div id="drop" class="drop">
+          <p><b>Drop PDFs or CSVs here</b> or <label class="linkish">browse<input type="file" id="file-input" multiple accept=".pdf,.csv" hidden></label></p>
+          <p class="sub">USAA savings, checking and Visa PDFs are read automatically. Everything is processed <b>inside your browser</b> — nothing is uploaded anywhere.</p>
+          <label class="sub">CSV files go to account: <select id="csv-account"></select></label>
+        </div>
+        <div id="import-log"></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Accounts</h3><div id="accounts"></div></div>
+        <div class="card">
+          <h3>Backup &amp; restore</h3>
+          <p class="sub">Your data lives in this browser only. Download a backup after each monthly upload and keep it somewhere private (not in GitHub).</p>
+          <div class="btnrow">
+            <button id="btn-export" class="primary">Download backup</button>
+            <label class="btn">Restore backup<input type="file" id="restore-input" accept=".json" hidden></label>
+            <button id="btn-clear" class="danger">Erase all data</button>
+          </div>
+          <label class="sub">Start tracking from <input type="month" id="start-month"></label>
+        </div>
+      </div>
+      <div class="card"><h3>Statements loaded</h3><div class="tablewrap"><table id="stmt-table"></table></div></div>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip hidden"></div>
+
+  <script src="vendor/pdf.min.js"></script>
+  <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';</script>
+  <script src="js/parser.js"></script>
+  <script src="js/categorize.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
