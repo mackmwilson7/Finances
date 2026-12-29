@@ -58,11 +58,14 @@ header h1{font-size:1.9rem!important;font-weight:700!important}section h2{font-s
 #msg:not(:empty){position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;margin:0;width:max-content;max-width:92vw;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px}
 #msg button{margin-left:12px;color:var(--ink);background:var(--card)}
 .pill{font-size:.8rem;font-weight:600;border-radius:99px;padding:2px 10px;background:var(--soft);color:var(--acc)}.pill.no{background:var(--badbg);color:var(--bad)}
-.tr{display:grid;grid-template-columns:1fr 170px 150px 90px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.gh{display:flex;justify-content:space-between;font-weight:700;background:var(--soft);border-radius:8px;padding:8px 12px;margin-top:14px}.gh+.tr{border-top:0}
+.months button{flex:1;min-width:0;border:0;background:none;padding:0;font-size:.74rem}.months button i{display:block;background:var(--acc);border-radius:5px 5px 0 0;margin:4px auto}.months button:hover i{background:var(--gold)}
+.lbl{display:flex;margin-bottom:10px}.lbl span{flex:1;text-align:center;font-size:.76rem;min-width:0}
+.tr{display:grid;grid-template-columns:1fr 190px 100px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
 .tr select,.tr input{width:100%;padding:6px 8px;font-size:.88rem;background:var(--bg)}.tr>span:last-child{text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.chips button{border-radius:99px;padding:5px 12px}.chips button.on{background:var(--acc);color:var(--card)}
 footer{text-align:center;padding:10px 0 30px}
-@media(max-width:760px){.yr{grid-template-columns:36px 1fr 70px;gap:8px}.yr>span:nth-child(4){grid-column:1/-1;font-size:.85rem}.tr{grid-template-columns:1fr 1fr}.tr>span:first-child{order:1}.tr>span:last-child{order:2}.tr select{order:3}.tr input{order:4}}
+@media(max-width:760px){.yr{grid-template-columns:36px 1fr 70px;gap:8px}.yr>span:nth-child(4){grid-column:1/-1;font-size:.85rem}.tr{grid-template-columns:1fr 1fr}.tr>span:first-child{order:1}.tr>span:last-child{order:2}.tr select{order:3;grid-column:1/-1}}
 main,header{max-width:1200px;padding:18px 24px}
 header{padding-top:30px}h1{font-size:1.75rem;font-weight:600;letter-spacing:-.02em}
 h2{font-size:1rem;font-weight:600;margin-bottom:14px}
@@ -126,7 +129,7 @@ main,header{padding-left:16px;padding-right:16px}section{padding:18px}.big{font-
       <section class="c5" id="subs" data-t="spending"></section>
     </div>
   </div>
-  <footer class="mute">Version 5</footer>
+  <footer class="mute">Version 6</footer>
 </main>
 <script>
 "use strict";
@@ -152,8 +155,14 @@ function say(t,label,fn){
   if(label){var b=document.createElement("button");b.textContent=label;b.onclick=function(){$("msg").textContent="";fn()};$("msg").appendChild(b)}
 }
 function ready(){if(S){S.edits=S.edits||{};S.rules=S.rules||{};S.tags=S.tags||{}}}
-function tagsOf(t){return S.tags[key(t)]||[]}
-function inView(t){return t[0].indexOf(view.month)===0}
+// Month a transaction counts toward. Rent paid from the 25th on is for the next month.
+function mo(t){
+  var m=t[0].slice(0,7);if(cat(t)!=="Rent"||+t[0].slice(8)<25)return m;
+  var y=+m.slice(0,4),n=+m.slice(5)+1;if(n>12){n=1;y++}
+  return y+"-"+(n<10?"0":"")+n;
+}
+function thisMonth(){var n=S.asOf.slice(0,7),r=rowMonths();return r.indexOf(n)>=0?n:r[0]||n}
+function inView(t){return mo(t).indexOf(view.month)===0}
 function pname(m){return m.length===4?"all of "+m:mname(m)}
 // Broad groups let itemized months and older bank totals add up in one yearly view
 var BROAD={Rent:"Housing",Utilities:"Housing",Internet:"Housing",Subscriptions:"Services and subscriptions","Car insurance":"Services and subscriptions",Gym:"Personal care and gym","Personal care":"Personal care and gym",Groceries:"Food and drink","Dining/Bars":"Food and drink",Gas:"Transportation",Ubers:"Transportation",Parking:"Transportation",Clothing:"Shopping","Shopping/Amazon":"Shopping",Travel:"Travel",Entertainment:"Entertainment"};
@@ -171,7 +180,8 @@ function load(d){
   var kept=old.transactions.filter(function(t){return t[0]<d.from||t[0]>d.to});
   var mm={};old.months.concat(d.months||[]).forEach(function(m){mm[m.month]=m});
   S={asOf:d.asOf,accounts:d.accounts,plan:d.plan,subs:d.subs,bills:d.bills,
-     budget:old.budgetEdited?old.budget:d.budget,budgetEdited:!!old.budgetEdited,
+     budget:old.budgetEdited&&(old.budgetRev||0)>=(d.budgetRev||0)?old.budget:d.budget.concat((old.budget||[]).filter(function(b){return b.name!=="Other savings"&&!d.budget.some(function(x){return x.name===b.name})})),
+     budgetEdited:!!old.budgetEdited,budgetRev:Math.max(old.budgetRev||0,d.budgetRev||0),
      months:Object.keys(mm).sort().map(function(k){return mm[k]}),
      transactions:kept.concat(d.transactions).sort(function(a,b){return a[0]<b[0]?1:a[0]>b[0]?-1:0}),edits:old.edits,rules:old.rules,tags:old.tags};
   view.month="";if(save())say("Updated with account numbers from "+nice(day(d.asOf))+".");draw();
@@ -190,9 +200,9 @@ function go(t){
   document.querySelectorAll("[data-go]").forEach(function(b){var on=b.dataset.go===t;b.className=on?"on":"";b.setAttribute("aria-current",on?"page":"false")});
 }
 document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){go(b.dataset.go);window.scrollTo(0,0)}});
-function monthTotals(m){var o={};S.transactions.forEach(function(t){if(t[0].slice(0,7)===m){var c=cat(t);o[c]=(o[c]||0)+t[2]}});return o}
+function monthTotals(m){var o={};S.transactions.forEach(function(t){if(mo(t)===m){var c=cat(t);o[c]=(o[c]||0)+t[2]}});return o}
 function drawHome(){
-  var m=rowMonths()[0]||S.asOf.slice(0,7),tot=monthTotals(m),bud=S.budget.filter(function(b){return (b.group==="fixed"||b.group==="variable")&&b.name!=="Venmo net"});
+  var m=thisMonth(),tot=monthTotals(m),bud=S.budget.filter(function(b){return (b.group==="fixed"||b.group==="variable"||b.name==="Car insurance")&&b.name!=="Venmo net"});
   var card=sum(S.accounts,function(a){return a.type==="credit"?a.balance:0}),cash=sum(S.accounts,function(a){return a.type==="credit"?0:a.balance});
   var spent=sum(bud,function(b){return tot[b.name]||0}),plan=sum(bud,function(b){return b.amount}),fund=carFund(),mon=mname(m).slice(0,3);
   var tile=function(l,n){return "<div><span class='mute'>"+l+"</span><b>"+usd(n)+"</b></div>"};
@@ -200,7 +210,7 @@ function drawHome(){
   // Running total for the month against the budget
   var dim=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),last=S.asOf.slice(0,7)===m?+S.asOf.slice(8):dim,by={},names={};
   bud.forEach(function(b){names[b.name]=1});
-  S.transactions.forEach(function(t){if(t[0].slice(0,7)===m&&names[cat(t)]){var d=+t[0].slice(8);by[d]=(by[d]||0)+t[2]}});
+  S.transactions.forEach(function(t){if(mo(t)===m&&names[cat(t)]){var d=t[0].slice(0,7)===m?+t[0].slice(8):1;by[d]=(by[d]||0)+t[2]}});
   var top=Math.max(spent,plan,1)*1.1,X=function(d){return (d/dim*640).toFixed(1)},Y=function(v){return (210-v/top*200).toFixed(1)},run=0,pts=["0,"+Y(0)];
   for(var d=1;d<=last;d++){run+=by[d]||0;pts.push(X(d)+","+Y(run))}
   $("pace").innerHTML="<h2>"+mon+" spending against budget</h2><svg class='chart' viewBox='0 0 640 214' role='img' aria-label='"+usd(spent)+" spent of a "+usd(plan)+" budget'>"+
@@ -275,10 +285,10 @@ function drawNext(){
   var line=function(b){return "<div class='row'><span>"+esc(b.n)+" <span class='mute'>"+nice(b.d)+"</span></span><span>"+usd(b.a)+" <span class='pill "+(b.short?"no":"")+"'>"+(b.card?"On card":b.short?"Short":"Covered")+"</span></span></div>"};
   $("next").innerHTML="<h2>Upcoming bills</h2>"+list.slice(0,5).map(line).join("")+(list.length>5?"<details><summary>"+(list.length-5)+" more</summary>"+list.slice(5).map(line).join("")+"<p class='mute'>Dates are estimates, except card autopay.</p></details>":"");
 }
-function rowMonths(){var m={};S.transactions.forEach(function(t){m[t[0].slice(0,7)]=1});return Object.keys(m).sort().reverse()}
+function rowMonths(){var m={};S.transactions.forEach(function(t){m[mo(t)]=1});return Object.keys(m).sort().reverse()}
 function drawSpend(){
   var ms=rowMonths(),yr={};ms.concat(S.months.map(function(m){return m.month})).forEach(function(m){yr[m.slice(0,4)]=1});ms=ms.concat(Object.keys(yr).sort().reverse());
-  if(ms.indexOf(view.month)<0)view.month=ms[0]||S.asOf.slice(0,7);
+  if(ms.indexOf(view.month)<0)view.month=thisMonth();
   if(view.month.length===4){drawYear(ms);return}
   var tot={};S.transactions.forEach(function(t){if(inView(t)){var c=cat(t);tot[c]=(tot[c]||0)+t[2]}});
   var items=S.budget.filter(function(b){return b.group==="fixed"||b.group==="variable"}).map(function(b){return{b:b,s:tot[b.name]||0}});
@@ -295,20 +305,27 @@ function drawSpend(){
 // Year tab: spending against the monthly budget, plus savings and retirement at the current rate
 function spentIn(m){
   if(rowMonths().indexOf(m)<0){var h=S.months.find(function(x){return x.month===m});return h?h.total:0}
-  return sum(S.transactions,function(t){var c=cat(t),g=group(c);return t[0].slice(0,7)===m&&c!=="Venmo net"&&(g==="fixed"||g==="variable"||c==="Car insurance")?t[2]:0});
+  return sum(S.transactions,function(t){var c=cat(t),g=group(c);return mo(t)===m&&c!=="Venmo net"&&(g==="fixed"||g==="variable"||c==="Car insurance")?t[2]:0});
 }
 function drawYearTab(){
   var have={};rowMonths().forEach(function(m){have[m]=1});S.months.forEach(function(m){have[m.month]=1});
   var ys={};Object.keys(have).forEach(function(m){ys[m.slice(0,4)]=1});var years=Object.keys(ys).sort().reverse();
-  if(years.indexOf(view.year)<0){view.year=years[0]||S.asOf.slice(0,4);view.from=""}
-  var ms=Object.keys(have).sort().filter(function(m){return m.indexOf(view.year)===0});if(!ms.length)return;
+  if(years.indexOf(view.year)<0){view.year=S.asOf.slice(0,4);view.from=""}
+  var ms=Object.keys(have).sort().filter(function(m){return m.indexOf(view.year)===0&&m<=S.asOf.slice(0,7)});if(!ms.length)return;
   if(ms.indexOf(view.from)<0)view.from=ms.indexOf(S.plan.budgetStart)>=0?S.plan.budgetStart:ms[0];
   var monthly=sum(S.budget,function(b){return (b.group==="fixed"||b.group==="variable"||b.name==="Car insurance")&&b.name!=="Venmo net"?b.amount:0});
   var used=ms.filter(function(m){return m>=view.from}),spent=sum(used,spentIn),plan=monthly*used.length,diff=plan-spent;
+  var peak=Math.max.apply(null,ms.map(spentIn).concat([monthly]))*1.1,W=640/ms.length;
+  var px=function(i){return ((i+.5)*W).toFixed(1)},py=function(v){return (180-v/peak*170).toFixed(1)};
+  var line="<svg class='chart' viewBox='0 0 640 184' role='img' aria-label='Spending each month against the budget'><line x1='0' x2='640' y1='180' y2='180' stroke='var(--line)'/>"+
+    "<line x1='0' x2='640' y1='"+py(monthly)+"' y2='"+py(monthly)+"' stroke='var(--gold)' stroke-width='2' stroke-dasharray='6 5'/>"+
+    "<polyline points='"+ms.map(function(m,i){return px(i)+","+py(spentIn(m))}).join(" ")+"' fill='none' stroke='var(--acc)' stroke-width='3' stroke-linejoin='round'/>"+
+    ms.map(function(m,i){var s=spentIn(m);return "<circle cx='"+px(i)+"' cy='"+py(s)+"' r='6' fill='"+(s>monthly?"var(--bad)":"var(--acc)")+"' opacity='"+(m<view.from?.4:1)+"'><title>"+mname(m)+": "+usd(s)+"</title></circle>"}).join("")+"</svg><div class='lbl'>"+
+    ms.map(function(m){return "<span>"+mname(m).slice(0,3)+"<br><span class='mute' style='font-size:.72rem'>"+(spentIn(m)/1000).toFixed(1)+"k</span></span>"}).join("")+"</div>";
   $("ytotal").innerHTML="<div class='tools'><h2 style='flex:1;margin:0'>Am I within budget for "+view.year+"?</h2>"+(years.length>1?"<select id='yy' aria-label='Year'>"+years.map(function(y){return "<option "+(y===view.year?"selected":"")+">"+y+"</option>"}).join("")+"</select>":"")+
   "<label>Count from <select id='yf'>"+ms.map(function(m){return "<option value='"+m+"' "+(m===view.from?"selected":"")+">"+mname(m).slice(0,3)+"</option>"}).join("")+"</select></label></div>"+
-  "<div class='big "+(diff<0?"neg":"pos")+"'>"+(diff<0?"Over by "+usd(-diff):"Yes, "+usd(diff)+" under")+"</div><div class='bar' style='height:10px'><i class='"+(diff<0?"over":"")+"' style='width:"+Math.min(100,spent/plan*100)+"%'></i></div>"+
-  "<div class='row'><span>Spent, "+used.length+" month"+(used.length===1?"":"s")+"</span><span>"+usd(spent)+"</span></div><div class='row'><span>Budget, "+usd(monthly)+" a month</span><span>"+usd(plan)+"</span></div><p class='mute'>Leaves out Venmo, transfers, savings and the car payment. Car insurance is included.</p>";
+  "<div class='big "+(diff<0?"neg":"pos")+"'>"+(diff<0?"Over by "+usd(-diff):"Yes, "+usd(diff)+" under")+"</div>"+line+
+  "<div class='row'><span>Spent, "+used.length+" month"+(used.length===1?"":"s")+"</span><span>"+usd(spent)+"</span></div><div class='row'><span>Budget, "+usd(monthly)+" a month</span><span>"+usd(plan)+"</span></div><p class='mute'>The dashed line is your budget, and red dots are months over it. Card purchases count on the day you buy, not the day the card is paid. Rent counts toward the month it covers. Leaves out Venmo, transfers, savings and the car payment.</p>";
   if($("yy"))$("yy").onchange=function(e){view.year=e.target.value;view.from="";drawYearTab()};
   $("yf").onchange=function(e){view.from=e.target.value;drawYearTab()};
   var top=Math.max.apply(null,ms.map(spentIn).concat([monthly]))*1.03;
@@ -321,7 +338,7 @@ function drawYearTab(){
   "<p class='mute' style='margin-bottom:4px'>Your 401(k) contributions: "+Math.round(own/r.limit*100)+"% of the "+usd(r.limit).replace(".00","")+" limit</p><div class='bar'><i style='width:"+Math.min(100,own/r.limit*100)+"%'></i></div><p class='mute'>These are 12 months at today's amounts, not what has gone in so far.</p>";
 }
 function picker(ms){return "<label>Show <select id='mon'>"+ms.map(function(m){return "<option value='"+m+"' "+(m===view.month?"selected":"")+">"+(m.length===4?"Year "+m:mname(m))+"</option>"}).join("")+"</select></label>"}
-function hookPicker(){$("mon").onchange=function(e){view.month=e.target.value;view.cat="";view.tag="";view.all=false;drawSpend();drawTx()}}
+function hookPicker(){$("mon").onchange=function(e){view.month=e.target.value;view.cat="";view.group=false;view.all=false;drawSpend();drawTx()}}
 function drawYear(ms){
   var y=view.month,rm=rowMonths().filter(function(m){return m.indexOf(y)===0}),g={},mine={},months=rm.length;
   S.months.forEach(function(m){if(m.month.indexOf(y)!==0||rm.indexOf(m.month)>=0)return;months++;var c=m.cats||{Other:m.total};Object.keys(c).forEach(function(k){g[k]=(g[k]||0)+c[k]})});
@@ -341,22 +358,25 @@ function drawSubs(){
     return "<div class='row'><span>"+esc(s.name)+"<br><span class='"+(flag?"neg":"mute")+"'>"+note+"</span></span><span>"+(s.stopped?"Stopped":usd(s.amount))+"</span></div>"}).join("");
 }
 function drawTrend(){
-  var have={};rowMonths().forEach(function(m){have[m]=sum(S.transactions,function(t){var c=cat(t),g=group(c);return t[0].slice(0,7)===m&&(g==="fixed"||g==="variable")&&c!=="Venmo net"?t[2]:0})});
+  var have={};rowMonths().forEach(function(m){if(m<=S.asOf.slice(0,7))have[m]=spentIn(m)});
   S.months.forEach(function(m){if(have[m.month]===undefined)have[m.month]=m.total});
   var ks=Object.keys(have).sort().slice(-12),max=Math.max.apply(null,ks.map(function(k){return have[k]}).concat([1]));
-  $("trend").innerHTML="<h2>Spending by month</h2><div class='months' style='gap:6px'>"+ks.map(function(k){return "<div style='font-size:.74rem'>"+(have[k]/1000).toFixed(1)+"k<i style='height:"+Math.max(2,have[k]/max*110)+"px'></i>"+mname(k).slice(0,3)+"</div>"}).join("")+"</div><p class='mute'>Leaves out savings, Venmo, card payments and the car payment. Earlier months use the bank's categories, so they are approximate.</p>";
+  $("trend").innerHTML="<h2>Spending by month</h2><div class='months' style='gap:6px'>"+ks.map(function(k){return "<button data-m='"+k+"' aria-label='Show "+mname(k)+" transactions'>"+(have[k]/1000).toFixed(1)+"k<i style='height:"+Math.max(2,have[k]/max*110)+"px'></i>"+mname(k).slice(0,3)+"</button>"}).join("")+"</div><p class='mute'>Tap a month to see its transactions, grouped by category. Leaves out savings, Venmo, card payments and the car payment.</p>";
+  $("trend").querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){
+    var k=b.dataset.m;if(rowMonths().indexOf(k)<0){say("Individual transactions for "+mname(k)+" aren't loaded yet. Only the monthly totals are.");return}
+    view.month=k;view.cat="";view.q="";view.group=true;drawSpend();drawTx();$("tx").scrollIntoView({block:"start"})}});
 }
 function drawTx(){
   var extra=["Income","Transfer","Card payment","Car fund deposit"],cats=S.budget.map(function(b){return b.name}).concat(extra);
-  $("tx").innerHTML="<div class='tools'><h2 style='flex:1;margin:0'>Transactions, "+pname(view.month)+(view.cat?": "+esc(view.cat):"")+"</h2><input id='q' type='search' aria-label='Search transactions' placeholder='Search' value='"+esc(view.q)+"'></div><p class='mute'>Pick a category for each one. Tags are optional extras, like Christmas or work trip. Separate them with commas.</p><div class='chips' id='tags'></div><div id='rows'></div>";
-  var tt={};S.transactions.filter(inView).forEach(function(t){tagsOf(t).forEach(function(g){tt[g]=(tt[g]||0)+t[2]})});
-  if(view.tag&&tt[view.tag]===undefined)view.tag="";
-  $("tags").innerHTML=Object.keys(tt).sort().map(function(g){return "<button class='"+(view.tag===g?"on":"")+"' data-g='"+esc(g)+"'>"+esc(g)+" "+usd(tt[g])+"</button>"}).join("");
-  $("tags").querySelectorAll("button").forEach(function(b){b.onclick=function(){view.tag=view.tag===b.dataset.g?"":b.dataset.g;drawTx()}});
+  $("tx").innerHTML="<div class='tools'><h2 style='flex:1;margin:0'>Transactions, "+pname(view.month)+(view.cat?": "+esc(view.cat):"")+"</h2><input id='q' type='search' aria-label='Search transactions' placeholder='Search' value='"+esc(view.q)+"'></div><p class='mute'>If one is in the wrong place, pick a new category for it.</p><label><input type='checkbox' id='grp' "+(view.group?"checked":"")+"> Group by category</label><div id='rows'></div>";
+  $("grp").onchange=function(e){view.group=e.target.checked;fill()};
   var fill=function(){
-    var list=S.transactions.filter(function(t){return inView(t)&&(!view.tag||tagsOf(t).indexOf(view.tag)>=0)&&(!view.cat||cat(t)===view.cat)&&t[1].toLowerCase().indexOf(view.q.toLowerCase())>=0});
-    var shown=view.all||view.q||view.cat||view.tag?list:list.slice(0,10);
-    $("rows").innerHTML=(shown.map(function(t,i){var c=cat(t),o=cats.indexOf(c)<0?cats.concat([c]):cats;return "<div class='tr'><span>"+esc(t[1])+"<br><span class='mute'>"+nice(day(t[0]))+", ·"+esc(t[4])+"</span></span><select aria-label='Category' data-r='"+i+"'>"+o.map(function(x){return "<option value='"+esc(x)+"' "+(x===c?"selected":"")+">"+esc(x)+"</option>"}).join("")+"<option value='__new'>+ New category</option></select><input aria-label='Tags' placeholder='Add tags' data-tag='"+i+"' value='"+esc(tagsOf(t).join(", "))+"'><span class='"+(t[2]<0?"pos":"")+"'>"+(t[2]<0?"+":"")+usd(Math.abs(t[2]))+"</span></div>"}).join("")||"<p>Nothing matches.</p>")+(shown.length<list.length?"<button class='wide' id='all'>Show all "+list.length+"</button>":"");
+    var list=S.transactions.filter(function(t){return inView(t)&&(!view.cat||cat(t)===view.cat)&&t[1].toLowerCase().indexOf(view.q.toLowerCase())>=0});
+    var sums={},prev="";list.forEach(function(t){var c=cat(t);sums[c]=(sums[c]||0)+t[2]});
+    if(view.group)list.sort(function(a,b){var x=cat(a),y=cat(b);return x===y?(a[0]<b[0]?1:a[0]>b[0]?-1:0):sums[y]-sums[x]||(x<y?-1:1)});
+    var head=function(c){if(!view.group||c===prev)return "";prev=c;return "<div class='gh'><span>"+esc(c)+"</span><span>"+usd(sums[c])+"</span></div>"};
+    var shown=view.all||view.q||view.cat||view.group?list:list.slice(0,10);
+    $("rows").innerHTML=(shown.map(function(t,i){var c=cat(t),o=cats.indexOf(c)<0?cats.concat([c]):cats;return head(c)+"<div class='tr'><span>"+esc(t[1])+"<br><span class='mute'>"+nice(day(t[0]))+", ·"+esc(t[4])+"</span></span><select aria-label='Category' data-r='"+i+"'>"+o.map(function(x){return "<option value='"+esc(x)+"' "+(x===c?"selected":"")+">"+esc(x)+"</option>"}).join("")+"<option value='__new'>+ New category</option></select><span class='"+(t[2]<0?"pos":"")+"'>"+(t[2]<0?"+":"")+usd(Math.abs(t[2]))+"</span></div>"}).join("")||"<p>Nothing matches.</p>")+(shown.length<list.length?"<button class='wide' id='all'>Show all "+list.length+"</button>":"");
     if($("all"))$("all").onclick=function(){view.all=true;fill()};
     $("rows").querySelectorAll("select").forEach(function(s){s.onchange=function(){
       var t=list[+s.dataset.r],v=s.value,m=t[1];
@@ -364,9 +384,6 @@ function drawTx(){
       S.edits[key(t)]=v;save();draw();
       if(S.transactions.some(function(x){return x[1]===m&&cat(x)!==v}))say("Saved.","Use "+v+" for every "+m,function(){S.rules[m]=v;S.transactions.forEach(function(x){if(x[1]===m)delete S.edits[key(x)]});save();draw()});
     }});
-    $("rows").querySelectorAll("[data-tag]").forEach(function(n){n.onchange=function(){
-      var k=key(list[+n.dataset.tag]),a=n.value.split(",").map(function(x){return x.trim()}).filter(function(x,i,all){return x&&all.indexOf(x)===i});
-      if(a.length)S.tags[k]=a;else delete S.tags[k];save();drawTx()}});
   };
   $("q").oninput=function(e){view.q=e.target.value;fill()};fill();
 }
