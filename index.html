@@ -129,7 +129,7 @@ main,header{padding-left:16px;padding-right:16px}section{padding:18px}.big{font-
       <section class="c5" id="subs" data-t="spending"></section>
     </div>
   </div>
-  <footer class="mute">Version 6</footer>
+  <footer class="mute">Version 7</footer>
 </main>
 <script>
 "use strict";
@@ -154,7 +154,12 @@ function say(t,label,fn){
   $("msg").textContent=t;clearTimeout(sayTimer);sayTimer=setTimeout(function(){$("msg").textContent=""},12000);
   if(label){var b=document.createElement("button");b.textContent=label;b.onclick=function(){$("msg").textContent="";fn()};$("msg").appendChild(b)}
 }
-function ready(){if(S){S.edits=S.edits||{};S.rules=S.rules||{};S.tags=S.tags||{}}}
+function ready(){
+  if(!S)return;
+  S.edits=S.edits||{};S.rules=S.rules||{};S.tags=S.tags||{};
+  var c=S.budget.find(function(b){return b.name==="Clothing"}),s=S.budget.find(function(b){return b.name==="Shopping/Amazon"});
+  if(c&&s){s.amount+=c.amount;S.budget=S.budget.filter(function(b){return b!==c});save()}
+}
 // Month a transaction counts toward. Rent paid from the 25th on is for the next month.
 function mo(t){
   var m=t[0].slice(0,7);if(cat(t)!=="Rent"||+t[0].slice(8)<25)return m;
@@ -169,7 +174,8 @@ var BROAD={Rent:"Housing",Utilities:"Housing",Internet:"Housing",Subscriptions:"
 function acct(id){return S.accounts.find(function(a){return a.id===id})||{name:id,balance:0}}
 // A transaction is [date, merchant, amount (positive = money out), category, account]
 function key(t){return t[0]+"|"+t[1]+"|"+t[2]+"|"+t[4]}
-function cat(t){return S.edits[key(t)]||S.rules[t[1]]||t[3]}
+// Clothing was folded into Shopping/Amazon
+function cat(t){var c=S.edits[key(t)]||S.rules[t[1]]||t[3];return c==="Clothing"?"Shopping/Amazon":c}
 function group(c){var b=S.budget.find(function(x){return x.name===c});return b?b.group:""}
 
 function load(d){
