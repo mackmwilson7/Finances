@@ -1,131 +1,207 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Mack's Money</title>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Money Dashboard</title>
+<style>
+:root{--bg:#f2f5f1;--card:#fff;--ink:#17302a;--mute:#5d7069;--line:#dbe3dc;--acc:#1f6f5c;--soft:#e0eee8;--bad:#a83c24;--badbg:#fbe9e3;--gold:#b9862b}
+@media(prefers-color-scheme:dark){:root{--bg:#101a17;--card:#182521;--ink:#e6efea;--mute:#9bb0a7;--line:#2b3c36;--acc:#6cc3a9;--soft:#21382f;--bad:#f2a28c;--badbg:#3a221b;--gold:#dcb15f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header{max-width:1100px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.05rem;margin:0 0 10px}
+.mute{color:var(--mute);font-size:.88rem}
+button,.btn,select,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px}
+button,.btn{cursor:pointer;display:inline-block}
+.main{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+:focus-visible,.btn:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px;padding:0}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+section{grid-column:span 6;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.full{grid-column:1/-1}
+.hero.bad{background:var(--badbg);border-color:var(--bad)}.hero.ok{background:var(--soft);border-color:var(--acc)}
+.big{font-size:1.9rem;font-weight:700;line-height:1.2;margin:2px 0 8px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}.row span:last-child{text-align:right;white-space:nowrap}
+.neg{color:var(--bad);font-weight:600}.pos{color:var(--acc);font-weight:600}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--acc)}.bar i.over{background:var(--bad)}
+.split{display:flex;height:22px;border-radius:7px;overflow:hidden;margin:8px 0}
+.split .car{background:var(--gold)}.split .you{background:var(--acc)}
+.cat{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 2px;background:none}
+.cat.on{background:var(--soft)}.cat div:first-child{display:flex;justify-content:space-between;gap:10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.months{display:flex;gap:14px;align-items:flex-end;height:170px}
+.months div{flex:1;text-align:center;font-size:.85rem}.months i{display:block;background:var(--acc);border-radius:6px 6px 0 0;margin:4px auto;max-width:70px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+td,th{padding:7px 6px;border-top:1px solid var(--line);text-align:left}th{font-size:.82rem;color:var(--mute)}
+td.n,th.n{text-align:right}td select{padding:4px}
+.edit{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.edit label{display:flex;justify-content:space-between;align-items:center;gap:8px}.edit input{width:95px;text-align:right}
+#empty{text-align:center;padding:60px 20px}
+#msg:not(:empty){background:var(--soft);padding:10px 14px;border-radius:8px;margin-bottom:12px}
+@media(max-width:760px){section{grid-column:1/-1}.cols{grid-template-columns:1fr}.big{font-size:1.55rem}}
+</style>
 </head>
 <body>
-  <header class="top">
-    <div class="brand">Mack's Money</div>
-    <nav id="tabs">
-      <button data-tab="dashboard" class="active">Dashboard</button>
-      <button data-tab="transactions">Transactions</button>
-      <button data-tab="budget">Budget &amp; Plan</button>
-      <button data-tab="trends">Trends</button>
-      <button data-tab="recurring">Subscriptions</button>
-      <button data-tab="import">Upload &amp; Data</button>
-    </nav>
-  </header>
+<header>
+  <div><h1>Money</h1><div class="mute" id="asof"></div></div>
+  <div class="tools" style="margin:0">
+    <label class="btn main">Update<input type="file" id="file" accept=".json,application/json"></label>
+    <button id="backup">Back up</button><button id="erase">Erase</button>
+  </div>
+</header>
+<main>
+  <div id="msg" role="status"></div>
+  <div id="empty"><h2>Nothing loaded yet</h2><p>Choose <b>Update</b> and pick your finance-data.json file.<br>It stays in this browser and is not uploaded.</p></div>
+  <div class="grid" id="app" hidden>
+    <section class="full hero" id="hero"></section>
+    <section id="accts"></section>
+    <section id="car"></section>
+    <section id="gap"></section>
+    <section id="next"></section>
+    <section class="full" id="spend"></section>
+    <section id="subs"></section>
+    <section id="trend"></section>
+    <section class="full" id="tx"></section>
+  </div>
+</main>
+<script>
+"use strict";
+var KEY="moneydash.v2",S=null,view={month:"",cat:"",q:"",pay:false};
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})};
+var usd=function(n){n=Math.round(n*100)/100;return (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+var day=function(s){var p=s.split("-");return new Date(+p[0],p[1]-1,+p[2])};
+var nice=function(d){return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})};
+var mname=function(m){return day(m+"-01").toLocaleDateString("en-US",{month:"short",year:"numeric"})};
+var sum=function(a,f){return a.reduce(function(t,x){return t+f(x)},0)};
+function nextDue(dom,base){
+  for(var i=0;i<2;i++){
+    var y=base.getFullYear(),m=base.getMonth()+i,last=new Date(y,m+1,0).getDate(),d=new Date(y,m,Math.min(dom,last));
+    if(d>=base)return d;
+  }
+  return base;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){say("This browser would not save the data. Use Back up before you close the page.");return false}}
+function say(t){$("msg").textContent=t}
+function acct(id){return S.accounts.find(function(a){return a.id===id})||{name:id,balance:0}}
+// A transaction is [date, merchant, amount (positive = money out), category, account]
+function key(t){return t[0]+"|"+t[1]+"|"+t[2]+"|"+t[4]}
+function cat(t){return S.edits[key(t)]||t[3]}
+function group(c){var b=S.budget.find(function(x){return x.name===c});return b?b.group:""}
 
-  <main>
-    <!-- DASHBOARD -->
-    <section id="tab-dashboard" class="tab active">
-      <div class="toolbar">
-        <label>Month <select id="month-select"></select></label>
-        <span id="coverage-badge"></span>
-      </div>
-      <div id="empty-state" class="card hidden">
-        <h2>Welcome 👋</h2>
-        <p>No data yet. Go to <b>Upload &amp; Data</b> and either restore your backup file
-          (<code>.json</code>) or drop in your USAA statement PDFs.</p>
-      </div>
-      <div id="dash-body">
-        <div id="coverage-note"></div>
-        <div class="kpis" id="kpis"></div>
-        <div class="grid2">
-          <div class="card">
-            <h3>Budget vs. actual <span class="sub">(your money only — car costs are tracked separately)</span></h3>
-            <div id="bva"></div>
-          </div>
-          <div>
-            <div class="card"><h3>Things to know this month</h3><ul id="insights" class="insights"></ul></div>
-            <div class="card"><h3>Car fund</h3><div id="carfund"></div></div>
-            <div class="card"><h3>Retirement (from each paycheck)</h3><div id="payroll"></div></div>
-            <div class="card"><h3>Biggest purchases</h3><div id="topbuys"></div></div>
-          </div>
-        </div>
-      </div>
-    </section>
+function load(d){
+  if(d&&d.kind==="backup"&&d.state&&Array.isArray(d.state.transactions)){S=d.state;S.edits=S.edits||{};save();say("Backup restored.");view.month="";draw();return}
+  if(!d||d.kind!=="finance-data"||!Array.isArray(d.transactions)||!Array.isArray(d.accounts)||!d.plan)throw new Error("That is not a finance-data file or a backup from this site.");
+  if(S&&d.asOf<S.asOf&&!confirm("This file is older than what you have loaded. Use it anyway?"))return;
+  var old=S||{transactions:[],months:[],edits:{}};
+  var kept=old.transactions.filter(function(t){return t[0]<d.from||t[0]>d.to});
+  var mm={};old.months.concat(d.months||[]).forEach(function(m){mm[m.month]=m});
+  S={asOf:d.asOf,accounts:d.accounts,plan:d.plan,subs:d.subs,bills:d.bills,
+     budget:old.budgetEdited?old.budget:d.budget,budgetEdited:!!old.budgetEdited,
+     months:Object.keys(mm).sort().map(function(k){return mm[k]}),
+     transactions:kept.concat(d.transactions).sort(function(a,b){return a[0]<b[0]?1:a[0]>b[0]?-1:0}),edits:old.edits};
+  view.month="";if(save())say("Updated with account numbers from "+nice(day(d.asOf))+".");draw();
+}
 
-    <!-- TRANSACTIONS -->
-    <section id="tab-transactions" class="tab">
-      <div class="toolbar wrap">
-        <label>Month <select id="tx-month"></select></label>
-        <label>Account <select id="tx-account"></select></label>
-        <label>Category <select id="tx-category"></select></label>
-        <input id="tx-search" type="search" placeholder="Search…">
-        <label class="chk"><input type="checkbox" id="tx-remember" checked> When I change a category, apply it to that merchant going forward</label>
-      </div>
-      <div class="card tight"><div id="tx-summary" class="sub"></div><div class="tablewrap"><table id="tx-table"></table></div></div>
-    </section>
-
-    <!-- BUDGET -->
-    <section id="tab-budget" class="tab">
-      <div class="grid2">
-        <div class="card">
-          <h3>Monthly budget</h3>
-          <p class="sub">“Avg” = average of complete months you've uploaded. Edit any number — it saves automatically.</p>
-          <div class="tablewrap"><table id="budget-table"></table></div>
-        </div>
-        <div>
-          <div class="card"><h3>Income &amp; paycheck</h3><div id="income-form"></div></div>
-          <div class="card"><h3>Money-flow plan</h3><div id="flow"></div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TRENDS -->
-    <section id="tab-trends" class="tab">
-      <div class="card"><h3>Spending by month</h3><div id="trend-bars"></div></div>
-      <div class="card"><h3>Category by month <span class="sub">(darker = bigger; red outline = over budget)</span></h3><div class="tablewrap"><table id="trend-table"></table></div></div>
-    </section>
-
-    <!-- RECURRING -->
-    <section id="tab-recurring" class="tab">
-      <div class="card">
-        <h3>Recurring charges we found</h3>
-        <p class="sub">Anything charged in 2+ different months at a similar amount. “Last seen” helps you spot things you've cancelled — or forgot about.</p>
-        <div class="tablewrap"><table id="recurring-table"></table></div>
-      </div>
-    </section>
-
-    <!-- IMPORT -->
-    <section id="tab-import" class="tab">
-      <div class="card">
-        <h3>Add statements</h3>
-        <div id="drop" class="drop">
-          <p><b>Drop PDFs or CSVs here</b> or <label class="linkish">browse<input type="file" id="file-input" multiple accept=".pdf,.csv" hidden></label></p>
-          <p class="sub">USAA savings, checking and Visa PDFs are read automatically. Everything is processed <b>inside your browser</b> — nothing is uploaded anywhere.</p>
-          <label class="sub">CSV files go to account: <select id="csv-account"></select></label>
-        </div>
-        <div id="import-log"></div>
-      </div>
-      <div class="grid2">
-        <div class="card"><h3>Accounts</h3><div id="accounts"></div></div>
-        <div class="card">
-          <h3>Backup &amp; restore</h3>
-          <p class="sub">Your data lives in this browser only. Download a backup after each monthly upload and keep it somewhere private (not in GitHub).</p>
-          <div class="btnrow">
-            <button id="btn-export" class="primary">Download backup</button>
-            <label class="btn">Restore backup<input type="file" id="restore-input" accept=".json" hidden></label>
-            <button id="btn-clear" class="danger">Erase all data</button>
-          </div>
-          <label class="sub">Start tracking from <input type="month" id="start-month"></label>
-        </div>
-      </div>
-      <div class="card"><h3>Statements loaded</h3><div class="tablewrap"><table id="stmt-table"></table></div></div>
-    </section>
-  </main>
-
-  <div id="tooltip" class="tooltip hidden"></div>
-
-  <script src="vendor/pdf.min.js"></script>
-  <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';</script>
-  <script src="js/parser.js"></script>
-  <script src="js/categorize.js"></script>
-  <script src="js/app.js"></script>
+function draw(){
+  $("app").hidden=!S;$("empty").hidden=!!S;
+  if(!S){$("asof").textContent="";return}
+  $("asof").textContent="Account numbers as of "+day(S.asOf).toLocaleDateString("en-US",{dateStyle:"long"});
+  drawHero();drawAccounts();drawCar();drawGap();drawNext();drawSpend();drawSubs();drawTrend();drawTx();
+}
+function drawHero(){
+  var p=S.plan.autopay,a=acct(p.from),past=S.asOf>p.due,left=a.balance+(view.pay?S.plan.payMin:0)-p.amount,h=$("hero");
+  h.className="full hero "+(past?"":left<0?"bad":"ok");
+  if(past){h.innerHTML="<h2>Card autopay</h2><p>The "+nice(day(p.due))+" payment date has passed. Load a newer file to see the next one.</p>";return}
+  var v=S.accounts.find(function(x){return x.type==="credit"}),fresh=v?v.balance-p.amount:0;
+  var days=Math.max(1,(day(S.asOf)-day(S.plan.statementClosed))/864e5),cycle=(day(S.plan.nextClose)-day(S.plan.statementClosed))/864e5;
+  h.innerHTML="<h2>Can autopay clear on "+nice(day(p.due))+"?</h2><div class='big "+(left<0?"neg":"")+"'>"+(left<0?"Short "+usd(-left):"Yes, with "+usd(left)+" left")+"</div>"+
+  "<div class='row'><span>"+esc(a.name)+" now</span><span>"+usd(a.balance)+"</span></div><div class='row'><span>Card payment</span><span>-"+usd(p.amount)+"</span></div>"+
+  "<label class='row'><span>Include one paycheck ("+usd(S.plan.payMin)+") landing in this account first</span><span><input type='checkbox' id='pay' "+(view.pay?"checked":"")+"></span></label>"+
+  "<p class='mute'>Charged since that statement: "+usd(fresh)+". At this pace the next bill would be about "+usd(Math.round(fresh/days*cycle/10)*10).replace(".00","")+".</p>";
+  $("pay").onchange=function(e){view.pay=e.target.checked;drawHero()};
+}
+function drawAccounts(){
+  var held=sum(S.accounts,function(a){return a.type==="credit"?0:a.balance}),owed=sum(S.accounts,function(a){return a.type==="credit"?a.balance:0});
+  $("accts").innerHTML="<h2>Accounts</h2>"+S.accounts.map(function(a){return "<div class='row'><span>"+esc(a.name)+" <span class='mute'>·"+esc(a.id)+"</span></span><span class='"+(a.type==="credit"?"neg":"")+"'>"+(a.type==="credit"?"owe ":"")+usd(a.balance)+"</span></div>"}).join("")+
+  "<div class='row'><b>Cash minus card</b><b>"+usd(held-owed)+"</b></div>";
+}
+function drawCar(){
+  var c=S.plan.carFund,since=S.transactions.filter(function(t){return t[0]>=c.since});
+  var fund=sum(since,function(t){var k=cat(t);return k==="Car fund deposit"||group(k)==="car"?-t[2]:0});
+  var bal=acct(c.account).balance,mine=bal-fund,base=day(S.asOf),stop=nextDue(c.transferDay,base);
+  var due=S.bills.filter(function(b){return b.reserve&&nextDue(b.day,base)<=stop}),need=sum(due,function(b){return b.amount}),spare=mine-need;
+  var per=sum(S.budget,function(b){return b.group==="car"?b.amount:0}),pct=bal>0?Math.max(0,Math.min(100,fund/bal*100)):0;
+  $("car").innerHTML="<h2>"+esc(acct(c.account).name)+": whose money is it?</h2><div class='split'><i class='car' style='width:"+pct+"%'></i><i class='you' style='width:"+(100-pct)+"%'></i></div>"+
+  "<div class='row'><span>Car fund</span><span>"+usd(fund)+"</span></div><div class='row'><span>Yours, for rent and investing</span><span>"+usd(mine)+"</span></div>"+
+  "<div class='row'><span>Still due before the next transfer</span><span>-"+usd(need)+"</span></div><div class='row'><b>"+(spare<0?"Would dip into the car fund by":"Spare after that")+"</b><b class='"+(spare<0?"neg":"pos")+"'>"+usd(Math.abs(spare))+"</b></div>"+
+  "<p class='mute'>The car fund covers about "+Math.max(0,Math.floor(fund/per))+" more months at "+usd(per)+" a month.</p>";
+}
+function drawGap(){
+  var p=S.plan,lo=p.payMin*p.paysPerMonth+p.otherIncome,hi=p.payMax*p.paysPerMonth+p.otherIncome;
+  var g=function(n){return sum(S.budget,function(b){return b.group===n?b.amount:0})},out=g("fixed")+g("variable")+g("savings");
+  var w=function(n){return n<0?"over by "+usd(-n):usd(n)+" left"};
+  $("gap").innerHTML="<h2>Does the monthly budget fit?</h2><div class='big "+(lo-out<0?"neg":"pos")+"'>"+w(lo-out)+"</div>"+
+  "<div class='row'><span>Income, lower paychecks</span><span>"+usd(lo)+"</span></div><div class='row'><span>Fixed</span><span>"+usd(g("fixed"))+"</span></div><div class='row'><span>Variable</span><span>"+usd(g("variable"))+"</span></div><div class='row'><span>Savings and investing</span><span>"+usd(g("savings"))+"</span></div>"+
+  "<p class='mute'>With higher paychecks: "+w(hi-out)+". The car fund is not included.</p>";
+}
+function drawNext(){
+  var base=day(S.asOf),end=new Date(base.getTime()+21*864e5),p=S.plan.autopay;
+  var list=S.bills.map(function(b){return{n:b.name,a:b.amount,d:nextDue(b.day,base),f:b.account}});
+  if(p.due>=S.asOf)list.push({n:"Card autopay",a:p.amount,d:day(p.due),f:p.from});
+  list=list.filter(function(b){return b.d<=end}).sort(function(a,b){return a.d-b.d});
+  $("next").innerHTML="<h2>Next three weeks</h2>"+list.map(function(b){return "<div class='row'><span>"+nice(b.d)+" · "+esc(b.n)+" <span class='mute'>from ·"+esc(b.f)+"</span></span><span>"+usd(b.a)+"</span></div>"}).join("")+"<p class='mute'>Dates are estimates from past charges, except card autopay.</p>";
+}
+function rowMonths(){var m={};S.transactions.forEach(function(t){m[t[0].slice(0,7)]=1});return Object.keys(m).sort().reverse()}
+function drawSpend(){
+  var ms=rowMonths();if(ms.indexOf(view.month)<0)view.month=ms[0]||S.asOf.slice(0,7);
+  var tot={};S.transactions.forEach(function(t){if(t[0].slice(0,7)===view.month){var c=cat(t);tot[c]=(tot[c]||0)+t[2]}});
+  var items=S.budget.filter(function(b){return b.group==="fixed"||b.group==="variable"}).map(function(b){return{b:b,s:tot[b.name]||0}});
+  items.sort(function(x,y){return (y.s-y.b.amount)-(x.s-x.b.amount)});
+  $("spend").innerHTML="<div class='tools'><h2 style='flex:1;margin:0'>Spending against budget</h2><label>Month <select id='mon'>"+ms.map(function(m){return "<option value='"+m+"' "+(m===view.month?"selected":"")+">"+mname(m)+"</option>"}).join("")+"</select></label></div><p class='mute'>Most over budget first. Choose a category to see its transactions.</p><div class='cols'>"+
+  items.map(function(x){var over=x.s>x.b.amount,p=x.b.amount>0?Math.max(0,Math.min(100,x.s/x.b.amount*100)):(x.s>0?100:0);
+    return "<button class='cat "+(view.cat===x.b.name?"on":"")+"' data-c='"+esc(x.b.name)+"'><div><span>"+esc(x.b.name)+"</span><span class='"+(over?"neg":"")+"'>"+usd(x.s)+" of "+usd(x.b.amount)+"</span></div><div class='bar'><i class='"+(over?"over":"")+"' style='width:"+p+"%'></i></div></button>"}).join("")+"</div>"+
+  "<details style='margin-top:12px'><summary>Edit budget</summary><div class='edit'>"+S.budget.map(function(b,i){return "<label>"+esc(b.name)+"<input type='number' min='0' step='0.01' data-i='"+i+"' value='"+b.amount+"'></label>"}).join("")+"</div><p><button id='savebud'>Save budget</button></p></details>";
+  $("mon").onchange=function(e){view.month=e.target.value;drawSpend();drawTx()};
+  $("spend").querySelectorAll(".cat").forEach(function(b){b.onclick=function(){view.cat=view.cat===b.dataset.c?"":b.dataset.c;drawSpend();drawTx()}});
+  $("savebud").onclick=function(){$("spend").querySelectorAll("[data-i]").forEach(function(i){var n=parseFloat(i.value);if(n>=0)S.budget[+i.dataset.i].amount=n});S.budgetEdited=true;save();say("Budget saved.");draw()};
+}
+function drawSubs(){
+  $("subs").innerHTML="<h2>Subscriptions</h2>"+S.subs.map(function(s){
+    var hit=S.transactions.find(function(t){return t[2]>0&&t[1].toLowerCase().indexOf(s.match.toLowerCase())>=0});
+    var flag=s.stopped&&hit&&hit[0]>s.stopped,note=s.stopped?(flag?"Charged again "+nice(day(hit[0])):"Should not charge again"):(hit?"Last "+nice(day(hit[0]))+", "+usd(hit[2]):"No charge seen yet");
+    return "<div class='row'><span>"+esc(s.name)+"<br><span class='"+(flag?"neg":"mute")+"'>"+note+"</span></span><span>"+(s.stopped?"Stopped":usd(s.amount))+"</span></div>"}).join("");
+}
+function drawTrend(){
+  var have={};rowMonths().forEach(function(m){have[m]=sum(S.transactions,function(t){var c=cat(t),g=group(c);return t[0].slice(0,7)===m&&(g==="fixed"||g==="variable")&&c!=="Venmo net"?t[2]:0})});
+  S.months.forEach(function(m){if(have[m.month]===undefined)have[m.month]=m.total});
+  var ks=Object.keys(have).sort().slice(-6),max=Math.max.apply(null,ks.map(function(k){return have[k]}).concat([1]));
+  $("trend").innerHTML="<h2>Spending by month</h2><div class='months'>"+ks.map(function(k){return "<div>"+usd(Math.round(have[k])).replace(".00","")+"<i style='height:"+Math.max(2,have[k]/max*110)+"px'></i>"+mname(k)+"</div>"}).join("")+"</div><p class='mute'>Leaves out savings, Venmo, card payments and the car payment. Earlier months use the bank's categories, so they are approximate.</p>";
+}
+function drawTx(){
+  var extra=["Income","Transfer","Card payment","Car fund deposit"],cats=S.budget.map(function(b){return b.name}).concat(extra);
+  $("tx").innerHTML="<div class='tools'><h2 style='flex:1;margin:0'>Transactions, "+mname(view.month)+(view.cat?": "+esc(view.cat):"")+"</h2><input id='q' type='search' aria-label='Search transactions' placeholder='Search' value='"+esc(view.q)+"'></div><div class='scroll'><table><thead><tr><th>Date</th><th>Where</th><th>Category</th><th class='n'>Amount</th></tr></thead><tbody id='rows'></tbody></table></div>";
+  var fill=function(){
+    var list=S.transactions.filter(function(t){return t[0].slice(0,7)===view.month&&(!view.cat||cat(t)===view.cat)&&t[1].toLowerCase().indexOf(view.q.toLowerCase())>=0});
+    $("rows").innerHTML=list.map(function(t,i){var c=cat(t),o=cats.indexOf(c)<0?cats.concat([c]):cats;return "<tr><td>"+nice(day(t[0]))+"</td><td>"+esc(t[1])+" <span class='mute'>·"+esc(t[4])+"</span></td><td><select aria-label='Category' data-r='"+i+"'>"+o.map(function(x){return "<option "+(x===c?"selected":"")+">"+esc(x)+"</option>"}).join("")+"</select></td><td class='n "+(t[2]<0?"pos":"")+"'>"+(t[2]<0?"+":"")+usd(Math.abs(t[2]))+"</td></tr>"}).join("")||"<tr><td colspan='4'>Nothing matches.</td></tr>";
+    $("rows").querySelectorAll("select").forEach(function(s){s.onchange=function(){S.edits[key(list[+s.dataset.r])]=s.value;save();draw()}});
+  };
+  $("q").oninput=function(e){view.q=e.target.value;fill()};fill();
+}
+$("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{load(JSON.parse(r.result))}catch(x){say("Could not load that file. "+x.message)}e.target.value=""};r.readAsText(f)};
+$("backup").onclick=function(){if(!S){say("There is nothing to back up yet.");return}
+  var a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({kind:"backup",state:S})],{type:"application/json"}));
+  a.href=u;a.download="money-backup-"+S.asOf+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000)};
+$("erase").onclick=function(){if(S&&confirm("Erase this dashboard's data from this browser? Back up first if you want to keep it.")){try{localStorage.removeItem(KEY)}catch(e){}S=null;say("Erased.");draw()}};
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+draw();
+</script>
 </body>
 </html>
