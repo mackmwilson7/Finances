@@ -59,6 +59,8 @@ header h1{font-size:1.9rem!important;font-weight:700!important}section h2{font-s
 #msg button{margin-left:12px;color:var(--ink);background:var(--card)}
 .pill{font-size:.8rem;font-weight:600;border-radius:99px;padding:2px 10px;background:var(--soft);color:var(--acc)}.pill.no{background:var(--badbg);color:var(--bad)}
 .gh{display:flex;justify-content:space-between;font-weight:700;background:var(--soft);border-radius:8px;padding:8px 12px;margin-top:14px}.gh+.tr{border-top:0}
+header button.on{background:var(--soft);color:var(--acc);border-color:var(--acc)}
+#budget .edit{grid-template-columns:1fr;margin:0 0 22px}#budget h3{display:flex;justify-content:space-between;font-size:1rem;margin:0 0 4px;padding-bottom:6px;border-bottom:1px solid var(--line)}#budget .edit input{width:120px}
 .months button{flex:1;min-width:0;border:0;background:none;padding:0;font-size:.74rem}.months button i{display:block;background:var(--acc);border-radius:5px 5px 0 0;margin:4px auto}.months button:hover i{background:var(--gold)}
 .lbl{display:flex;margin-bottom:10px}.lbl span{flex:1;text-align:center;font-size:.76rem;min-width:0}
 .tr{display:grid;grid-template-columns:1fr 190px 100px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
@@ -103,6 +105,7 @@ main,header{padding-left:16px;padding-right:16px}section{padding:18px}.big{font-
   <div><h1>Money</h1><div class="mute" id="asof"></div></div>
   <div class="tools" style="margin:0">
     <label class="btn main">Update<input type="file" id="file" accept=".json,application/json"></label>
+    <button data-go="budget">Budget</button>
     <details class="more"><summary>More</summary><div><button id="backup">Back up</button><button id="erase">Erase</button></div></details>
   </div>
 </header>
@@ -120,6 +123,7 @@ main,header{padding-left:16px;padding-right:16px}section{padding:18px}.big{font-
       <section class="c5" id="mix" data-t="home"></section>
       <section id="car" data-t="home"></section>
       <section id="gap" data-t="home"></section>
+      <section class="full" id="budget" data-t="budget"></section>
       <section class="c7" id="ytotal" data-t="year"></section>
       <section class="c5" id="ysave" data-t="year"></section>
       <section class="full" id="ymonths" data-t="year"></section>
@@ -129,7 +133,7 @@ main,header{padding-left:16px;padding-right:16px}section{padding:18px}.big{font-
       <section class="c5" id="subs" data-t="spending"></section>
     </div>
   </div>
-  <footer class="mute">Version 7</footer>
+  <footer class="mute">Version 9</footer>
 </main>
 <script>
 "use strict";
@@ -189,7 +193,8 @@ function load(d){
      budget:old.budgetEdited&&(old.budgetRev||0)>=(d.budgetRev||0)?old.budget:d.budget.concat((old.budget||[]).filter(function(b){return b.name!=="Other savings"&&!d.budget.some(function(x){return x.name===b.name})})),
      budgetEdited:!!old.budgetEdited,budgetRev:Math.max(old.budgetRev||0,d.budgetRev||0),
      months:Object.keys(mm).sort().map(function(k){return mm[k]}),
-     transactions:kept.concat(d.transactions).sort(function(a,b){return a[0]<b[0]?1:a[0]>b[0]?-1:0}),edits:old.edits,rules:old.rules,tags:old.tags};
+     transactions:kept.concat(d.transactions).sort(function(a,b){return a[0]<b[0]?1:a[0]>b[0]?-1:0}),edits:old.edits,rules:old.rules,tags:old.tags,incomeEdited:!!old.incomeEdited};
+  if(old.incomeEdited&&old.plan&&(old.plan.payRev||0)>=(d.plan.payRev||0))["payMin","payMax","otherIncome"].forEach(function(k){S.plan[k]=old.plan[k]});
   view.month="";if(save())say("Updated with account numbers from "+nice(day(d.asOf))+".");draw();
 }
 
@@ -198,10 +203,11 @@ function draw(){
   if(!S){$("asof").textContent="";return}
   ready();
   $("asof").textContent="Account numbers as of "+day(S.asOf).toLocaleDateString("en-US",{dateStyle:"long"});
-  drawHero();drawAccounts();drawCar();drawGap();drawNext();drawSpend();drawSubs();drawTrend();drawTx();drawHome();drawYearTab();go(view.tab||"home");
+  drawHero();drawAccounts();drawCar();drawGap();drawNext();drawSpend();drawSubs();drawTrend();drawTx();drawHome();drawYearTab();drawBudget();go(view.tab||"home");
 }
 function go(t){
   view.tab=t;
+  if(view.dirty&&t!=="budget"){view.dirty=false;draw();return}
   document.querySelectorAll("[data-t]").forEach(function(s){s.hidden=s.dataset.t!==t});
   document.querySelectorAll("[data-go]").forEach(function(b){var on=b.dataset.go===t;b.className=on?"on":"";b.setAttribute("aria-current",on?"page":"false")});
 }
@@ -267,9 +273,9 @@ function drawGap(){
   var p=S.plan,lo=p.payMin*p.paysPerMonth+p.otherIncome,hi=p.payMax*p.paysPerMonth+p.otherIncome;
   var g=function(n){return sum(S.budget,function(b){return b.group===n?b.amount:0})},out=g("fixed")+g("variable")+g("savings");
   var w=function(n){return n<0?"over by "+usd(-n):usd(n)+" left"};
-  $("gap").innerHTML="<h2>Does the monthly budget fit?</h2><div class='big "+(lo-out<0?"neg":"pos")+"'>"+w(lo-out)+"</div>"+
-  "<div class='row'><span>Income, lower paychecks</span><span>"+usd(lo)+"</span></div><div class='row'><span>Fixed</span><span>"+usd(g("fixed"))+"</span></div><div class='row'><span>Variable</span><span>"+usd(g("variable"))+"</span></div><div class='row'><span>Savings and investing</span><span>"+usd(g("savings"))+"</span></div>"+
-  "<p class='mute'>With higher paychecks: "+w(hi-out)+". The car fund is not included.</p>";
+  $("gap").innerHTML="<h2>Left over each month, if I stay on budget</h2><div class='big "+(lo-out<0?"neg":"pos")+"'>"+w(lo-out)+"</div>"+
+  "<div class='row'><span>Money coming in</span><span>"+usd(lo)+"</span></div><div class='row'><span>Fixed</span><span>"+usd(g("fixed"))+"</span></div><div class='row'><span>Variable</span><span>"+usd(g("variable"))+"</span></div><div class='row'><span>Savings and investing</span><span>"+usd(g("savings"))+"</span></div>"+
+  "<p class='mute'>"+(hi===lo?"Uses your average paycheck. ":"With higher paychecks: "+w(hi-out)+". ")+"The car fund is not included.</p>";
 }
 function upcoming(){
   var base=day(S.asOf),end=new Date(base.getTime()+21*864e5),p=S.plan.autopay;
@@ -285,6 +291,34 @@ function checkBills(){
     var k=group(b.n)==="car"?"car":b.f;b.short=0;
     if(pot[k]===null){b.card=true;return b}
     var had=Math.max(0,pot[k]);pot[k]-=b.a;b.short=Math.max(0,Math.round((b.a-had)*100)/100);return b});
+}
+// Budget page: edits save as you type and update the money left over
+function leftOver(){
+  var p=S.plan,out=sum(S.budget,function(b){return b.group==="car"?0:b.amount});
+  var a=p.payMin*p.paysPerMonth+p.otherIncome-out,b=p.payMax*p.paysPerMonth+p.otherIncome-out;
+  return{lo:Math.min(a,b),hi:Math.max(a,b)};
+}
+function drawBudget(){
+  var names={fixed:"Fixed bills",savings:"Savings and investing",car:"Car, paid from the car fund",variable:"Everyday spending"};
+  var field=function(label,attr,v){return "<label>"+label+"<input type='number' inputmode='decimal' min='0' step='0.01' "+attr+" value='"+v+"'></label>"};
+  var part=function(g){return "<h3><span>"+names[g]+"</span><span data-sum='"+g+"'></span></h3><div class='edit'>"+S.budget.map(function(b,i){return b.group===g?field(esc(b.name),"data-b='"+i+"'",b.amount):""}).join("")+"</div>"};
+  $("budget").innerHTML="<h2>My monthly budget</h2><p class='mute' style='margin:0'>Left over each month if I stay on budget</p><div class='big' id='left'></div><p class='mute' id='leftnote'></p><div class='cols'><div><h3><span>Money coming in</span></h3><div class='edit'>"+
+    field("Average paycheck, twice a month","data-p='pay'",S.plan.payMin)+field("Mom and Dad, each month","data-p='otherIncome'",S.plan.otherIncome)+"</div>"+part("fixed")+part("savings")+part("car")+"</div><div>"+part("variable")+"<button id='addcat'>Add a category</button></div></div>";
+  var show=function(){
+    var l=leftOver(),f=function(n){return usd(n).replace(".00","")};
+    $("left").textContent=l.lo===l.hi?f(l.lo):f(l.lo)+" to "+f(l.hi);$("left").className="big "+(l.lo<0?"neg":"pos");
+    $("leftnote").textContent="That is "+f(l.lo*12)+(l.lo===l.hi?"":" to "+f(l.hi*12))+" over a year, on top of what you already put in savings. "+(l.lo<0?"A minus means the budget is more than you bring in.":"");
+    $("budget").querySelectorAll("[data-sum]").forEach(function(e){e.textContent=usd(sum(S.budget,function(b){return b.group===e.dataset.sum?b.amount:0}))});
+  };
+  $("budget").querySelectorAll("input").forEach(function(n){n.oninput=function(){
+    var v=parseFloat(n.value);if(!(v>=0))return;
+    if(n.dataset.p){if(n.dataset.p==="pay"){S.plan.payMin=v;S.plan.payMax=v}else S.plan[n.dataset.p]=v;S.incomeEdited=true}else{S.budget[+n.dataset.b].amount=v;S.budgetEdited=true}
+    view.dirty=true;save();show();
+  }});
+  $("addcat").onclick=function(){var v=(prompt("Name for the new category")||"").trim();if(!v)return;
+    if(S.budget.some(function(b){return b.name.toLowerCase()===v.toLowerCase()})){say("You already have that category.");return}
+    S.budget.push({name:v,group:"variable",amount:0});S.budgetEdited=true;view.dirty=true;save();drawBudget()};
+  show();
 }
 function drawNext(){
   var list=checkBills();
@@ -302,11 +336,9 @@ function drawSpend(){
   var quiet=items.filter(function(x){return x.s===0}).map(function(x){return esc(x.b.name)}).join(", ");items=items.filter(function(x){return x.s!==0});
   $("spend").innerHTML="<div class='tools'><h2 style='flex:1;margin:0'>Spending against budget</h2>"+picker(ms)+"</div><p class='mute'>Tap a category to see what's in it.</p><div class='cols'>"+
   items.map(function(x){var over=x.s>x.b.amount,p=x.b.amount>0?Math.max(0,Math.min(100,x.s/x.b.amount*100)):(x.s>0?100:0);
-    return "<button class='cat "+(view.cat===x.b.name?"on":"")+"' data-c='"+esc(x.b.name)+"'><div><span>"+esc(x.b.name)+"</span><span class='"+(over?"neg":"")+"'>"+usd(Math.abs(x.b.amount-x.s))+(over?" over":" left")+"</span></div><div class='bar'><i class='"+(over?"over":"")+"' style='width:"+p+"%'></i></div><span class='mute'>"+usd(x.s)+" of "+usd(x.b.amount)+"</span></button>"}).join("")+"</div>"+(quiet?"<p class='mute'>No spending yet: "+quiet+"</p>":"")+
-  "<details style='margin-top:12px'><summary>Edit budget</summary><div class='edit'>"+S.budget.map(function(b,i){return "<label>"+esc(b.name)+"<input type='number' min='0' step='0.01' data-i='"+i+"' value='"+b.amount+"'></label>"}).join("")+"</div><p><button id='savebud'>Save budget</button></p></details>";
+    return "<button class='cat "+(view.cat===x.b.name?"on":"")+"' data-c='"+esc(x.b.name)+"'><div><span>"+esc(x.b.name)+"</span><span class='"+(over?"neg":"")+"'>"+usd(Math.abs(x.b.amount-x.s))+(over?" over":" left")+"</span></div><div class='bar'><i class='"+(over?"over":"")+"' style='width:"+p+"%'></i></div><span class='mute'>"+usd(x.s)+" of "+usd(x.b.amount)+"</span></button>"}).join("")+"</div>"+(quiet?"<p class='mute'>No spending yet: "+quiet+"</p>":"");
   hookPicker();
   $("spend").querySelectorAll(".cat").forEach(function(b){b.onclick=function(){view.cat=view.cat===b.dataset.c?"":b.dataset.c;drawSpend();drawTx();if(view.cat)$("tx").scrollIntoView({block:"start"})}});
-  $("savebud").onclick=function(){$("spend").querySelectorAll("[data-i]").forEach(function(i){var n=parseFloat(i.value);if(n>=0)S.budget[+i.dataset.i].amount=n});S.budgetEdited=true;save();say("Budget saved.");draw()};
 }
 // Year tab: spending against the monthly budget, plus savings and retirement at the current rate
 function spentIn(m){
