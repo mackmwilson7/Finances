@@ -104,7 +104,7 @@ main,header{padding-left:16px;padding-right:16px}section{padding:18px}.big{font-
 <header>
   <div><h1>Money</h1><div class="mute" id="asof"></div></div>
   <div class="tools" style="margin:0">
-    <label class="btn main">Update<input type="file" id="file" accept=".json,application/json"></label>
+    <button class="main" id="upd">Update</button><input type="file" id="file" accept=".json,application/json" hidden>
     <button data-go="budget">Budget</button>
     <details class="more"><summary>More</summary><div><button id="backup">Back up</button><button id="erase">Erase</button></div></details>
   </div>
@@ -133,7 +133,7 @@ main,header{padding-left:16px;padding-right:16px}section{padding:18px}.big{font-
       <section class="c5" id="subs" data-t="spending"></section>
     </div>
   </div>
-  <footer class="mute">Version 9</footer>
+  <footer class="mute">Version 10</footer>
 </main>
 <script>
 "use strict";
@@ -425,6 +425,7 @@ function drawTx(){
   };
   $("q").oninput=function(e){view.q=e.target.value;fill()};fill();
 }
+$("upd").onclick=function(){$("file").click()};
 $("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();
   r.onload=function(){try{load(JSON.parse(r.result))}catch(x){say("Could not load that file. "+x.message)}e.target.value=""};r.readAsText(f)};
 $("backup").onclick=function(){if(!S){say("There is nothing to back up yet.");return}
