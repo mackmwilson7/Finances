@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Money Dashboard</title>
 <style>
-:root{--bg:#f2f5f1;--card:#fff;--ink:#17302a;--mute:#5d7069;--line:#dbe3dc;--acc:#1f6f5c;--soft:#e0eee8;--bad:#a83c24;--badbg:#fbe9e3;--gold:#b9862b}
-@media(prefers-color-scheme:dark){:root{--bg:#101a17;--card:#182521;--ink:#e6efea;--mute:#9bb0a7;--line:#2b3c36;--acc:#6cc3a9;--soft:#21382f;--bad:#f2a28c;--badbg:#3a221b;--gold:#dcb15f}}
+:root{--bg:#f4f6f9;--card:#fff;--ink:#141d33;--mute:#626d84;--line:#e3e7ee;--acc:#2b4c9b;--soft:#e9eef9;--bad:#a5364a;--badbg:#f9eaed;--gold:#c08a3e;--panel:#16213c}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1220;--card:#151c2e;--ink:#e8ecf5;--mute:#98a3ba;--line:#27314a;--acc:#8fabec;--soft:#202b47;--bad:#f09aaa;--badbg:#3a1f2a;--gold:#d9a75c;--panel:#1b2644}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 main,header{max-width:1100px;margin:auto;padding:16px}
@@ -45,24 +45,37 @@ td.n,th.n{text-align:right}td select{padding:4px}
 #empty{text-align:center;padding:60px 20px}
 #msg:not(:empty){background:var(--soft);padding:10px 14px;border-radius:8px;margin-bottom:12px}
 [hidden]{display:none!important}
-main,header{max-width:820px}
-section{border:0;border-radius:18px;padding:20px}
-.grid{gap:16px}
-nav{display:flex;gap:6px;background:var(--card);border-radius:14px;padding:6px;margin-bottom:16px}
-nav button{flex:1;border:0;background:none;color:var(--mute);font-weight:600;padding:11px 6px}
-nav button.on{background:var(--soft);color:var(--acc)}
+body{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;font-size:15px}
+main,header{max-width:1200px;padding:18px 24px}
+header{padding-top:30px}h1{font-size:1.75rem;font-weight:600;letter-spacing:-.02em}
+h2{font-size:1rem;font-weight:600;margin-bottom:14px}
+section{border-radius:10px;padding:24px;box-shadow:0 1px 2px rgba(20,29,51,.04)}
+.grid{gap:20px}.row{padding:10px 0}.bar{height:5px}.split{height:10px}
+.big{font-size:2.3rem;font-weight:500;letter-spacing:-.03em}
+button,.btn,.more summary{font-size:.92rem}
+nav{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:24px}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:1rem;font-weight:600;padding:10px 2px;margin-bottom:-1px}
+nav button.on{border-color:var(--acc);color:var(--ink)}
+.hero,.hero.ok,.hero.bad{--ink:#fff;--mute:#aab6d1;--bad:#ffb3bd;--acc:#93dcc6;--line:#34436a;background:var(--panel);border-color:var(--panel);color:var(--ink)}
+.hero .bar{height:8px;margin:14px 0 6px}.hero .ends{display:flex;justify-content:space-between;margin-bottom:16px}
+.donut{display:flex;gap:24px;align-items:center}.donut svg{width:150px;flex:none}.donut>div{flex:1;min-width:0}
+.key{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:.92rem}.key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:9px}
+.chart{display:block;width:100%;height:auto}
+@media(min-width:761px){.c5{grid-column:span 5}.c7{grid-column:span 7}}
+@media(min-width:1000px){.c4{grid-column:span 4}}
 .more{position:relative}.more summary{list-style:none;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px}
 .more summary::-webkit-details-marker{display:none}
 .more div{position:absolute;right:0;top:46px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px;width:150px}
-.tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.tiles div{background:var(--card);border-radius:18px;padding:16px}
-.tiles b{display:block;font-size:1.3rem}
+.tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 0}
+.tiles div{padding:0 24px;border-left:1px solid var(--line)}.tiles div:first-child{border-left:0}
+.tiles b{display:block;font-size:1.65rem;font-weight:500;letter-spacing:-.02em;margin-top:2px}
 .t{border-top:1px solid var(--line)}.t summary{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;cursor:pointer;list-style:none}
 .t summary::-webkit-details-marker{display:none}.t label{display:block;padding:0 2px 12px}
 .wide{width:100%;margin-top:10px}
 @media(max-width:760px){section{grid-column:1/-1}.cols{grid-template-columns:1fr}.big{font-size:1.55rem}
-main{padding-bottom:96px}nav{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;border-top:1px solid var(--line);z-index:6;padding-bottom:max(6px,env(safe-area-inset-bottom))}
-.tiles{gap:8px}.tiles div{padding:12px}.tiles b{font-size:1.02rem}}
+main,header{padding-left:16px;padding-right:16px}section{padding:18px}.big{font-size:1.9rem}
+.tiles{grid-template-columns:1fr 1fr;padding:6px 0}.tiles div{padding:12px 18px}.tiles div:nth-child(3){border-left:0}.tiles b{font-size:1.25rem}
+.donut{flex-wrap:wrap;justify-content:center}.donut>div{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -77,20 +90,20 @@ main{padding-bottom:96px}nav{position:fixed;left:0;right:0;bottom:0;margin:0;bor
   <div id="msg" role="status"></div>
   <div id="empty"><h2>Nothing loaded yet</h2><p>Choose <b>Update</b> and pick your finance-data.json file.<br>It stays in this browser and is not uploaded.</p></div>
   <div id="app" hidden>
-    <nav id="nav" aria-label="Sections"><button data-go="home">Home</button><button data-go="spending">Spending</button><button data-go="bills">Bills</button><button data-go="accounts">Accounts</button></nav>
+    <nav id="nav" aria-label="Sections"><button data-go="home">Overview</button><button data-go="spending">Spending</button></nav>
     <div class="grid">
-      <section class="full hero" id="hero" data-t="home"></section>
       <div class="tiles" id="tiles" data-t="home"></div>
-      <section id="soon" data-t="home"></section>
-      <section id="watch" data-t="home"></section>
+      <section class="hero" id="hero" data-t="home"></section>
+      <section id="next" data-t="home"></section>
+      <section class="c7" id="pace" data-t="home"></section>
+      <section class="c5" id="mix" data-t="home"></section>
+      <section class="c4" id="accts" data-t="home"></section>
+      <section class="c4" id="car" data-t="home"></section>
+      <section class="c4" id="gap" data-t="home"></section>
       <section class="full" id="spend" data-t="spending"></section>
-      <section class="full" id="tx" data-t="spending"></section>
+      <section class="c7" id="tx" data-t="spending"></section>
+      <section class="c5" id="subs" data-t="spending"></section>
       <section class="full" id="trend" data-t="spending"></section>
-      <section id="next" data-t="bills"></section>
-      <section id="subs" data-t="bills"></section>
-      <section id="accts" data-t="accounts"></section>
-      <section id="car" data-t="accounts"></section>
-      <section class="full" id="gap" data-t="accounts"></section>
     </div>
   </div>
 </main>
@@ -149,19 +162,38 @@ function monthTotals(m){var o={};S.transactions.forEach(function(t){if(t[0].slic
 function drawHome(){
   var m=rowMonths()[0]||S.asOf.slice(0,7),tot=monthTotals(m),bud=S.budget.filter(function(b){return (b.group==="fixed"||b.group==="variable")&&b.name!=="Venmo net"});
   var card=sum(S.accounts,function(a){return a.type==="credit"?a.balance:0}),cash=sum(S.accounts,function(a){return a.type==="credit"?0:a.balance});
-  $("tiles").innerHTML="<div><span class='mute'>Spent in "+mname(m).slice(0,3)+"</span><b>"+usd(sum(bud,function(b){return tot[b.name]||0}))+"</b></div><div><span class='mute'>Card balance</span><b>"+usd(card)+"</b></div><div><span class='mute'>Cash, with car fund</span><b>"+usd(cash)+"</b></div>";
-  $("soon").innerHTML="<h2>Coming up</h2>"+upcoming().slice(0,4).map(function(b){return "<div class='row'><span>"+esc(b.n)+"<br><span class='mute'>"+nice(b.d)+"</span></span><span>"+usd(b.a)+"</span></div>"}).join("");
-  var over=bud.map(function(b){return{n:b.name,o:(tot[b.name]||0)-b.amount}}).filter(function(x){return x.o>0}).sort(function(a,b){return b.o-a.o}).slice(0,4);
-  $("watch").innerHTML="<h2>Over budget in "+mname(m).slice(0,3)+"</h2>"+(over.map(function(x){return "<div class='row'><span>"+esc(x.n)+"</span><span class='neg'>"+usd(x.o)+" over</span></div>"}).join("")||"<p>Nothing is over budget.</p>");
+  var spent=sum(bud,function(b){return tot[b.name]||0}),plan=sum(bud,function(b){return b.amount}),fund=carFund(),mon=mname(m).slice(0,3);
+  var tile=function(l,n){return "<div><span class='mute'>"+l+"</span><b>"+usd(n)+"</b></div>"};
+  $("tiles").innerHTML=tile("Your cash",cash-fund)+tile("Car fund",fund)+tile("Card balance",card)+tile("Spent in "+mon,spent);
+  // Running total for the month against the budget
+  var dim=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),last=S.asOf.slice(0,7)===m?+S.asOf.slice(8):dim,by={},names={};
+  bud.forEach(function(b){names[b.name]=1});
+  S.transactions.forEach(function(t){if(t[0].slice(0,7)===m&&names[cat(t)]){var d=+t[0].slice(8);by[d]=(by[d]||0)+t[2]}});
+  var top=Math.max(spent,plan,1)*1.1,X=function(d){return (d/dim*640).toFixed(1)},Y=function(v){return (210-v/top*200).toFixed(1)},run=0,pts=["0,"+Y(0)];
+  for(var d=1;d<=last;d++){run+=by[d]||0;pts.push(X(d)+","+Y(run))}
+  $("pace").innerHTML="<h2>"+mon+" spending against budget</h2><svg class='chart' viewBox='0 0 640 214' role='img' aria-label='"+usd(spent)+" spent of a "+usd(plan)+" budget'>"+
+  "<line x1='0' x2='640' y1='210' y2='210' stroke='var(--line)'/><line x1='0' x2='640' y1='"+Y(plan)+"' y2='"+Y(plan)+"' stroke='var(--gold)' stroke-width='1.5' stroke-dasharray='5 5'/>"+
+  "<polygon points='"+pts.join(" ")+" "+X(last)+",210 0,210' fill='var(--acc)' opacity='.12'/><polyline points='"+pts.join(" ")+"' fill='none' stroke='var(--acc)' stroke-width='2.5' stroke-linejoin='round'/><circle cx='"+X(last)+"' cy='"+Y(run)+"' r='4.5' fill='var(--acc)'/></svg>"+
+  "<div class='key'><span class='mute'>"+mon+" 1</span><span class='mute'>"+mon+" "+dim+"</span></div><div class='row'><span><b>"+usd(spent)+"</b> spent</span><span>"+usd(plan)+" budget <span style='color:var(--gold)'>(dashed)</span></span></div>";
+  // Where the money went
+  var col=["#2f5bc0","#6f92e0","#2f9385","#c08a3e","#a05f83","#97a2b7"],parts=bud.map(function(b){return{n:b.name,v:tot[b.name]||0}}).filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v});
+  var rest=sum(parts.slice(5),function(x){return x.v});parts=parts.slice(0,5);if(rest>0)parts.push({n:"Everything else",v:rest});
+  var all=sum(parts,function(x){return x.v})||1,off=0;
+  $("mix").innerHTML="<h2>Where it went</h2><div class='donut'><svg viewBox='0 0 42 42' aria-hidden='true'>"+parts.map(function(x,i){var p=x.v/all*100,s="<circle cx='21' cy='21' r='15.915' fill='none' stroke='"+col[i]+"' stroke-width='5' stroke-dasharray='"+Math.max(0,p-.6)+" "+(100-Math.max(0,p-.6))+"' stroke-dashoffset='"+(25-off)+"'/>";off+=p;return s}).join("")+"</svg><div>"+
+  (parts.map(function(x,i){return "<div class='key'><span><i style='background:"+col[i]+"'></i>"+esc(x.n)+"</span><span>"+usd(x.v)+"</span></div>"}).join("")||"No spending yet.")+"</div></div>";
+}
+function carFund(){
+  var since=S.plan.carFund.since;
+  return sum(S.transactions,function(t){var k=cat(t);return t[0]>=since&&(k==="Car fund deposit"||group(k)==="car")?-t[2]:0});
 }
 function drawHero(){
   var p=S.plan.autopay,a=acct(p.from),past=S.asOf>p.due,left=a.balance+(view.pay?S.plan.payMin:0)-p.amount,h=$("hero");
-  h.className="full hero "+(past?"":left<0?"bad":"ok");
+  h.className="hero "+(past?"":left<0?"bad":"ok");
   if(past){h.innerHTML="<h2>Card autopay</h2><p>The "+nice(day(p.due))+" payment date has passed. Load a newer file to see the next one.</p>";return}
   var v=S.accounts.find(function(x){return x.type==="credit"}),fresh=v?v.balance-p.amount:0;
   var days=Math.max(1,(day(S.asOf)-day(S.plan.statementClosed))/864e5),cycle=(day(S.plan.nextClose)-day(S.plan.statementClosed))/864e5;
   h.innerHTML="<h2>Can autopay clear on "+nice(day(p.due))+"?</h2><div class='big "+(left<0?"neg":"")+"'>"+(left<0?"Short "+usd(-left):"Yes, with "+usd(left)+" left")+"</div>"+
-  "<p style='margin:0 0 10px'>"+esc(a.name)+" has "+usd(a.balance)+". The payment is "+usd(p.amount)+".</p>"+
+  "<div class='bar'><i style='width:"+Math.max(0,Math.min(100,(left+p.amount)/p.amount*100))+"%'></i></div><div class='ends mute'><span>"+usd(left+p.amount)+" in "+esc(a.name)+(view.pay?", with paycheck":"")+"</span><span>"+usd(p.amount)+" due</span></div>"+
   "<label><input type='checkbox' id='pay' "+(view.pay?"checked":"")+"> Count a "+usd(S.plan.payMin).replace(".00","")+" paycheck landing there first</label>"+
   "<p class='mute' style='margin-bottom:0'>Charged since that statement: "+usd(fresh)+". At this pace the next bill would be about "+usd(Math.round(fresh/days*cycle/10)*10).replace(".00","")+".</p>";
   $("pay").onchange=function(e){view.pay=e.target.checked;drawHero()};
@@ -172,8 +204,7 @@ function drawAccounts(){
   "<div class='row'><b>Cash minus card</b><b>"+usd(held-owed)+"</b></div>";
 }
 function drawCar(){
-  var c=S.plan.carFund,since=S.transactions.filter(function(t){return t[0]>=c.since});
-  var fund=sum(since,function(t){var k=cat(t);return k==="Car fund deposit"||group(k)==="car"?-t[2]:0});
+  var c=S.plan.carFund,fund=carFund();
   var bal=acct(c.account).balance,mine=bal-fund,base=day(S.asOf),stop=nextDue(c.transferDay,base);
   var due=S.bills.filter(function(b){return b.reserve&&nextDue(b.day,base)<=stop}),need=sum(due,function(b){return b.amount}),spare=mine-need;
   var per=sum(S.budget,function(b){return b.group==="car"?b.amount:0}),pct=bal>0?Math.max(0,Math.min(100,fund/bal*100)):0;
